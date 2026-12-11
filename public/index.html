@@ -217,62 +217,48 @@
   .door__title{margin:0;font-size:clamp(1.6rem,3.4vw,2.5rem);font-weight:800;
                letter-spacing:-.025em;max-width:16ch;text-wrap:balance;line-height:1.1;}
   /* ---- the orb ---------------------------------------------------------
-     She liked the floating glass orb from another prototype. That one is
-     `backdrop-filter: blur()` over a black starfield — a LENS, with a fill of
-     rgba(255,255,255,0.01) and no colour of its own. On a white page it is a
-     white blur on white: nothing. It also needed React, Framer Motion, Babel
-     and Tailwind to exist.
+     The conic orb from the portfolio hero (BLUE-ORB-SPEC.md), brought over as
+     the Start button and the loading state in one. A circle filled with a
+     conic gradient, heavily blurred so the gradient's hard seams melt into
+     soft clouds, turning once every 16 seconds at constant speed.
 
-     So this generates its own light instead of borrowing it. Same read —
-     spherical, wet, floating, alive — built from four stacked layers and
-     nothing else:
-       body      a sphere lit from the top-left, deepening to the brand blue
-       film      two slow iridescent sweeps, the soap-bubble shimmer
-       specular  one hard highlight, which is what makes it read as WET
-       shadow    a soft contact shadow so it floats rather than sits
+     What you see is not the orb moving. It is the colour masses sweeping
+     round inside a still, blurred disc, which reads as slow breathing light.
 
-     Every knob is a custom property on .door__go — change --orb-hue alone and
-     the whole thing retunes, highlights and shadow included.
+     Two deliberate departures from the spec, both forced by the white ground:
+     the reference runs at .55 opacity over near-black, which on white goes to
+     grey mush — so this runs opaque and saturated — and its dark wedge was
+     the ground colour showing through, which here has to be painted on as a
+     vignette instead. The vignette also keeps the white label legible whatever
+     colour happens to be behind it.
+
+     Every knob is a custom property on .door__go.
      -------------------------------------------------------------------- */
   .door__go{
     --orb-size:210px;
-    --orb-hue:226;                    /* brand blue; 265 violet, 190 teal */
-    --orb-sat:85%;
+    --orb-blur:26px;                  /* ~12% of the diameter */
+    --orb-spin:16s;                   /* slower than the 14s reference: this
+                                         one is also a button, and anything
+                                         quicker starts to read as a spinner */
     --orb-float:7s;
-    --orb-shimmer:14s;
+    --c-sky:#BBD6FF;                  /* light blue  */
+    --c-blue:#1D4ED8;                 /* brand blue  */
+    --c-deep:#3B1E8F;                 /* deep violet */
+    --c-plum:#6D28D9;                 /* purple      */
 
     position:relative;width:var(--orb-size);height:var(--orb-size);
     border:0;border-radius:50%;padding:0;cursor:pointer;
-    background:
-      /* specular highlight — small, sharp, offset: the wet cue */
-      radial-gradient(circle at 34% 26%,
-        rgba(255,255,255,.95) 0%, rgba(255,255,255,.55) 4%,
-        rgba(255,255,255,0) 13%),
-      /* rim bounce along the lower edge, as if light wraps the sphere */
-      radial-gradient(circle at 70% 82%,
-        hsla(var(--orb-hue) 100% 82% / .5) 0%, transparent 42%),
-      /* the body: lit top-left, saturating into shadow bottom-right */
-      radial-gradient(circle at 36% 30%,
-        hsl(var(--orb-hue) var(--orb-sat) 72%) 0%,
-        hsl(var(--orb-hue) var(--orb-sat) 55%) 38%,
-        hsl(calc(var(--orb-hue) + 12) var(--orb-sat) 40%) 72%,
-        hsl(calc(var(--orb-hue) + 20) var(--orb-sat) 32%) 100%);
+    background:transparent;
     box-shadow:
-      0 26px 46px -18px hsla(var(--orb-hue) 70% 40% / .55),   /* contact shadow */
-      0 6px 18px -8px  hsla(var(--orb-hue) 70% 40% / .35),
-      inset 0 -14px 26px -10px hsla(var(--orb-hue) 90% 22% / .5),
-      inset 0 10px 22px -8px rgba(255,255,255,.4);
+      0 26px 46px -20px hsla(255 60% 40% / .38),   /* contact shadow */
+      0 6px 18px -8px   hsla(226 70% 45% / .26);
     animation:float var(--orb-float) ease-in-out infinite;
     transition:transform .45s cubic-bezier(.2,.8,.25,1);
     isolation:isolate;
-    /* The shimmer layer scales past 1 as it turns and would otherwise leak out
-       past the edge as a pink haze. But plain `overflow:hidden` on a round
-       element clips to a HARD edge, and against a white page that reads as a
-       jagged staircase rather than a sphere.
-
-       So the clip is a mask with a soft last 1.5% instead. The pixels at the
-       rim fade rather than stopping dead, which is what antialiasing on a
-       curve is supposed to look like. */
+    /* The gradient layer is inset past the edge so its blur has somewhere to
+       go. Clipping it needs a mask, not plain overflow:hidden — a hard clip
+       on a round element against a white page reads as a jagged staircase
+       rather than a sphere, so the last 1.5% fades instead of stopping. */
     overflow:hidden;
     -webkit-mask-image:radial-gradient(circle, #000 98.5%, transparent 100%);
             mask-image:radial-gradient(circle, #000 98.5%, transparent 100%);
@@ -287,8 +273,8 @@
   .door__orb::before{
     content:"";position:absolute;inset:0;border-radius:50%;
     background:radial-gradient(circle,
-      hsla(var(--orb-hue,226) 90% 62% / .28) 0%,
-      hsla(var(--orb-hue,226) 90% 62% / .12) 42%,
+      hsla(248 85% 62% / .26) 0%,
+      hsla(226 90% 62% / .11) 44%,
       transparent 68%);
     filter:blur(14px);pointer-events:none;
     animation:halo 7s ease-in-out infinite;
@@ -299,43 +285,55 @@
   }
   @media (prefers-reduced-motion: reduce){ .door__orb::before{animation:none;} }
 
-  /* the iridescent film — two sweeps at different speeds, so the shimmer
-     never repeats on an obvious beat */
+  /* THE ORB ITSELF — a conic gradient turning inside a still, blurred disc.
+     Nothing actually moves: the colour masses sweep past, which is what reads
+     as slow breathing light. Light blue → brand blue → deep violet → purple,
+     with the first stop repeated last so the seam is invisible.
+
+     The reference orb sits on near-black. On white it would go to grey mush
+     at .55 opacity, so this runs opaque and saturated instead, and the depth
+     that the dark ground used to supply comes from the vignette below. */
   .door__go::before{
-    content:"";position:absolute;inset:0;border-radius:50%;
-    background:
-      radial-gradient(ellipse 70% 55% at 22% 78%, hsla(310 90% 70% / .5), transparent 62%),
-      radial-gradient(ellipse 60% 50% at 80% 30%, hsla(175 95% 65% / .45), transparent 60%);
-    mix-blend-mode:screen;opacity:.75;
-    animation:shimmer var(--orb-shimmer) ease-in-out infinite;
-    pointer-events:none;
+    content:"";position:absolute;inset:-14%;border-radius:50%;
+    background:conic-gradient(from 0deg,
+      var(--c-sky) 0%, #7FA9FB 15%, var(--c-blue) 33%,
+      var(--c-deep) 53%, var(--c-plum) 70%, #5A86F0 87%,
+      var(--c-sky) 100%);
+    filter:blur(var(--orb-blur));
+    animation:orb-spin var(--orb-spin) linear infinite;
+    will-change:rotate;
+    pointer-events:none;z-index:0;
   }
-  /* the thin bright meniscus around the top edge */
+  /* A soft core shading, which does two jobs: it gives the sphere a centre of
+     gravity, and it guarantees the white label stays legible no matter which
+     part of the gradient happens to be behind it at the time. */
   .door__go::after{
     content:"";position:absolute;inset:0;border-radius:50%;
-    background:linear-gradient(170deg, rgba(255,255,255,.7) 0%, rgba(255,255,255,0) 32%);
-    -webkit-mask:radial-gradient(circle, transparent 66%, #000 70%);
-            mask:radial-gradient(circle, transparent 66%, #000 70%);
-    pointer-events:none;
+    background:
+      radial-gradient(circle at 50% 52%,
+        hsla(252 72% 15% / .34) 0%, hsla(252 72% 15% / .18) 42%, transparent 70%),
+      radial-gradient(circle at 34% 26%,
+        rgba(255,255,255,.34) 0%, rgba(255,255,255,0) 30%);
+    pointer-events:none;z-index:1;
   }
   .door__go__label{
     position:relative;z-index:2;
     color:#fff;font-size:1.12rem;font-weight:700;letter-spacing:.01em;
-    text-shadow:0 1px 10px hsla(var(--orb-hue) 80% 25% / .6);
+    text-shadow:0 1px 12px hsla(252 80% 14% / .7);
   }
   .door__go:hover{transform:scale(1.045) translateY(-4px);}
   .door__go:active{transform:scale(.99);}
-  .door__go:focus-visible{outline:3px solid hsl(var(--orb-hue) 80% 45%);outline-offset:8px;}
-  .door__go:disabled{cursor:default;filter:saturate(.45) brightness(1.06);animation:none;}
+  .door__go:focus-visible{outline:3px solid hsl(248 80% 52%);outline-offset:8px;}
+  /* Disabled is the LOADING state — pressing Start sets it while the socket
+     opens. The turning must carry on, because that turning is the only thing
+     telling the learner anything is happening. */
+  .door__go:disabled{cursor:default;}
+  .door__go:disabled::before{animation-duration:9s;}
 
+  @keyframes orb-spin{ to{ rotate:360deg } }
   @keyframes float{
     0%,100%{transform:translateY(0)      rotate(0deg);}
     50%    {transform:translateY(-13px)  rotate(-1.2deg);}
-  }
-  @keyframes shimmer{
-    0%,100%{transform:rotate(0deg)   scale(1);   opacity:.75;}
-    33%    {transform:rotate(130deg) scale(1.12); opacity:.95;}
-    66%    {transform:rotate(240deg) scale(.95);  opacity:.62;}
   }
   @media (prefers-reduced-motion: reduce){
     .door__go, .door__go::before{animation:none;}
