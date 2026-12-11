@@ -205,11 +205,77 @@
      audio and microphone access until the page has been clicked. A tutor
      that greets you on load is not possible, so the first sound the learner
      hears is the reward for pressing this. -------------------------------- */
+  /* ---- the door -------------------------------------------------------
+     A soft blue-to-mint ground with a white card floating on it. The ground
+     is not a flat fill: two big blurred colour masses drift across it on
+     long, mismatched cycles, so it never settles into a pose you can read as
+     a static image. Everything here is slow on purpose — this screen is the
+     half-second before someone starts talking to a machine for the first
+     time, and nothing on it should feel urgent.
+     -------------------------------------------------------------------- */
   .door{
-    position:fixed;inset:0;z-index:50;background:var(--page);
+    position:fixed;inset:0;z-index:50;overflow:hidden;
+    background:linear-gradient(155deg,
+      #CFE4FF 0%, #BBD9FD 26%, #BFE4F3 52%, #CCEDE4 76%, #E2F4EA 100%);
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:22px;padding:32px;text-align:center;
     transition:opacity .5s ease, visibility .5s ease;
+  }
+  /* The two drifting masses. Different durations and directions, so the pair
+     never repeats on a beat the eye can catch. */
+  .door::before,
+  .door::after{
+    content:"";position:absolute;border-radius:50%;
+    filter:blur(90px);pointer-events:none;
+  }
+  .door::before{
+    width:62vmax;height:62vmax;left:-18vmax;top:-22vmax;
+    background:radial-gradient(circle, hsla(214 100% 68% / .55), transparent 68%);
+    animation:drift-a 34s ease-in-out infinite;
+  }
+  .door::after{
+    width:54vmax;height:54vmax;right:-16vmax;bottom:-20vmax;
+    background:radial-gradient(circle, hsla(162 72% 70% / .5), transparent 68%);
+    animation:drift-b 46s ease-in-out infinite;
+  }
+  @keyframes drift-a{
+    0%,100%{transform:translate3d(0,0,0)           scale(1);}
+    50%    {transform:translate3d(10vmax,7vmax,0)  scale(1.12);}
+  }
+  @keyframes drift-b{
+    0%,100%{transform:translate3d(0,0,0)            scale(1);}
+    50%    {transform:translate3d(-9vmax,-8vmax,0)  scale(1.1);}
+  }
+
+  /* The card. Not quite opaque, so the ground drifting behind it shows as a
+     faint movement in the white rather than being sealed off from it. */
+  .door__card{
+    position:relative;z-index:1;
+    display:flex;flex-direction:column;align-items:center;gap:16px;
+    width:min(560px, 100%);padding:40px 56px 34px;border-radius:30px;
+    background:rgba(255,255,255,.80);
+    -webkit-backdrop-filter:blur(26px) saturate(1.3);
+            backdrop-filter:blur(26px) saturate(1.3);
+    border:1px solid rgba(255,255,255,.75);
+    box-shadow:
+      0 42px 70px -38px hsla(214 60% 32% / .40),
+      0 10px 24px -16px hsla(214 60% 32% / .22);
+    transition:box-shadow .6s cubic-bezier(.2,.8,.25,1),
+               transform  .6s cubic-bezier(.2,.8,.25,1);
+  }
+  /* The card answers the orb. Hovering the one thing you can press lifts the
+     whole surface it sits on, very slightly — enough to register, not enough
+     to notice yourself noticing. */
+  .door__card:has(.door__go:hover:not(:disabled)){
+    transform:translateY(-3px);
+    box-shadow:
+      0 52px 84px -38px hsla(214 60% 32% / .46),
+      0 12px 28px -16px hsla(214 60% 32% / .26);
+  }
+  @media (prefers-reduced-motion: reduce){
+    .door::before,.door::after{animation:none;}
+    .door__card{transition:none;}
+    .door__card:has(.door__go:hover:not(:disabled)){transform:none;}
   }
   .door.is-open{opacity:0;visibility:hidden;pointer-events:none;}
   .door__eyebrow{margin:0;color:var(--ink-faint);font-size:.72rem;font-weight:700;
@@ -242,11 +308,11 @@
     position:relative;display:inline-grid;place-items:center;
     /* The blur needs about 2× its radius of clear space or it gets clipped
        by the layout box. */
-    padding:56px;
+    padding:44px;
   }
   .door__go{
-    --orb-size:230px;
-    --orb-blur:24px;      /* ~10% of the diameter, as the spec specifies */
+    --orb-size:196px;
+    --orb-blur:20px;      /* ~10% of the diameter, as the spec specifies */
     --orb-speed:14s;
     --c1:#1D4ED8;         /* brand blue  */
     --c2:#BBD6FF;         /* light blue  */
@@ -254,7 +320,7 @@
 
     /* The blur spills about 2× its radius past the disc's layout box, so the
        gap has to clear the haze, not the box. */
-    display:grid;justify-items:center;gap:46px;
+    display:grid;justify-items:center;gap:38px;
     border:0;background:transparent;padding:0;cursor:pointer;
     transition:transform .45s cubic-bezier(.2,.8,.25,1);
   }
@@ -274,9 +340,14 @@
   .door__go__label{
     color:var(--ink);font-size:1.05rem;font-weight:700;letter-spacing:.01em;
   }
-  .door__go:hover{transform:translateY(-4px);}
-  .door__go:hover .door__go__label{color:#1D4ED8;}
-  .door__go:active{transform:scale(.99);}
+  /* Hover tightens the blur and nudges the whole thing up. A blurred mass
+     coming fractionally into focus reads as attention far better than a
+     scale-up does, and it costs the orb none of its softness. */
+  .door__go__disc{transition:filter .7s cubic-bezier(.2,.8,.25,1);}
+  .door__go:hover:not(:disabled){transform:translateY(-5px);}
+  .door__go:hover:not(:disabled) .door__go__disc{filter:blur(15px);}
+  .door__go:hover:not(:disabled) .door__go__label{color:#1D4ED8;}
+  .door__go:active:not(:disabled){transform:translateY(-2px) scale(.99);}
   .door__go:focus-visible{outline:3px solid #4C1D95;outline-offset:10px;border-radius:14px;}
   /* Disabled is the LOADING state — pressing Start sets it while the socket
      opens. The turning must carry on through it, because that turning is the
@@ -287,6 +358,17 @@
   @media (prefers-reduced-motion: reduce){
     .door__go__disc{animation:none;}
     .door__go:hover{transform:none;}
+  }
+
+  /* The orb is a fixed pixel size, so on a phone it grows to fill the card
+     and its blur bleeds out to the corners. Scale the whole group down
+     together — size, blur and the clearance the blur needs. */
+  @media (max-width: 640px){
+    .door__card{padding:32px 26px 26px;border-radius:26px;gap:14px;}
+    .door__orb{padding:30px;}
+    .door__go{--orb-size:144px;--orb-blur:15px;}
+    .door__go{gap:28px;}
+    .door__go:hover:not(:disabled) .door__go__disc{filter:blur(11px);}
   }
 
   .door__note{margin:0;color:var(--ink-faint);font-size:.9rem;max-width:34ch;line-height:1.55;}
@@ -413,17 +495,19 @@
   </script>
 
   <div class="door" id="door">
-    <p class="door__eyebrow">Inclusive Practice at Work</p>
-    <h2 class="door__title">A course you take by talking</h2>
-    <span class="door__orb">
-      <button class="door__go" id="door-go" type="button">
-        <span class="door__go__disc" aria-hidden="true"></span>
-        <span class="door__go__label" id="door-go-label">Start</span>
-      </button>
-    </span>
-    <p class="door__note">Your tutor speaks, you answer out loud, and the
-       module follows. You'll be asked for your microphone next.</p>
-    <p class="door__again" id="door-again">Press the blue circle to begin.</p>
+    <div class="door__card">
+      <p class="door__eyebrow">Inclusive Practice at Work</p>
+      <h2 class="door__title">A course you take by talking</h2>
+      <span class="door__orb">
+        <button class="door__go" id="door-go" type="button">
+          <span class="door__go__disc" aria-hidden="true"></span>
+          <span class="door__go__label" id="door-go-label">Start</span>
+        </button>
+      </span>
+      <p class="door__note">Your tutor speaks, you answer out loud, and the
+         module follows. You'll be asked for your microphone next.</p>
+      <p class="door__again" id="door-again">Press the blue circle to begin.</p>
+    </div>
   </div>
 
   <div class="stage">
